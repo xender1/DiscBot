@@ -1,10 +1,14 @@
 # bot.py
 import os
+from dotenv import load_dotenv
+import logging
 import random
 
 import discord
 from discord import app_commands
-from dotenv import load_dotenv
+
+
+discord.utils.setup_logging(level=logging.DEBUG)
 
 load_dotenv()
 DISCORD_TOKEN = os.getenv('DISCORD_TOKEN')
@@ -69,6 +73,15 @@ async def age(interaction: discord.Interaction, show: bool = True):
         await interaction.response.send_message(f'{interaction.user.display_name} joined at {discord.utils.format_dt(interaction.user.joined_at)}.', ephemeral=show)
     else:
         await interaction.response.send_message(f'{interaction.user.display_name}: Unable to retrieve joined date.', ephemeral=show)
+
+@tree.command(name="join", description="Bot joins the General voice channel", guild=guild)
+async def join(interaction: discord.Interaction, channel: str):
+    voice_channel = discord.utils.get(interaction.guild.voice_channels, name=channel)
+    if voice_channel:
+        await voice_channel.connect()
+        await interaction.response.send_message(f'Joined {voice_channel.name}', ephemeral=True)
+    else:
+        await interaction.response.send_message(f'Could not find voice channel "{channel}".', ephemeral=True)
 
 
 client.run(DISCORD_TOKEN)
