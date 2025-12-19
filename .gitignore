@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual Environment
+venv/
+env/
+
+# Environment variables (Discord tokens, API keys, etc.)
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
