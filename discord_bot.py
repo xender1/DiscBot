@@ -7,7 +7,7 @@ from discord import app_commands
 from dotenv import load_dotenv
 
 load_dotenv()
-TOKEN = os.getenv('DISCORD_TOKEN')
+DISCORD_TOKEN = os.getenv('DISCORD_TOKEN')
 GUILD_ID = os.getenv('GUILD_ID')
 
 intents = discord.Intents.all()
@@ -50,7 +50,7 @@ async def on_message(message):
 
 #Slash Commands
 @tree.command(name="notification", description="Post a message to the notifications channel", guild=guild)
-async def post(interaction: discord.Interaction, message: str):
+async def notification(interaction: discord.Interaction, message: str):
     notifications = discord.utils.get(interaction.guild.text_channels, name='notifications')
     if notifications:
         await notifications.send(message)
@@ -63,5 +63,12 @@ async def roll(interaction: discord.Interaction, max: int):
     result = random.randint(1, max)
     await interaction.response.send_message(f'🎲 {interaction.user.display_name} rolled: {result} out of {max}')
 
+@tree.command(name="age", description="Shows when you joined the server", guild=guild)
+async def age(interaction: discord.Interaction, show: bool = True):
+    if interaction.user.joined_at:
+        await interaction.response.send_message(f'{interaction.user.display_name} joined at {discord.utils.format_dt(interaction.user.joined_at)}.', ephemeral=show)
+    else:
+        await interaction.response.send_message(f'{interaction.user.display_name}: Unable to retrieve joined date.', ephemeral=show)
 
-client.run(TOKEN)
+
+client.run(DISCORD_TOKEN)
