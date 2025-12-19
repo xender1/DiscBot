@@ -1,37 +1,52 @@
 # bot.py
 import os
+from dotenv import load_dotenv
+import logging
+import random
 
 import discord
 from discord import app_commands
-from dotenv import load_dotenv
+
+
+discord.utils.setup_logging(level=logging.DEBUG)
 
 load_dotenv()
-TOKEN = os.getenv('DISCORD_TOKEN')
+DISCORD_TOKEN = os.getenv('DISCORD_TOKEN')
 GUILD_ID = os.getenv('GUILD_ID')
 
-intents = discord.Intents.default()
-intents.message_content = True
+intents = discord.Intents.all()
+#intents.message_content = True
 client = discord.Client(intents=intents)
 
 tree = app_commands.CommandTree(client)
 guild = discord.Object(id=int(GUILD_ID))
 
+
+#TODO: class MyClient(discord.Client):
+
+
 #Client Events
 @client.event
 async def on_ready():
     await tree.sync(guild=guild)
-    print(f'We have successfully logged in as {client.user}')
+    print(f'Bot successfully logged in as {client.user}')
+
+@client.event
+async def on_member_join(member):
+    welcome_channel = discord.utils.get(member.guild.text_channels, name='welcome')
+    if welcome_channel:
+        await welcome_channel.send(f'Welcome to the server, {member.mention}!')
 
 @client.event
 async def on_message(message):
     if message.author == client.user:
         return
 
-    if message.content.lower() == 'hello':
+    if message.content.lower() == '!hello':
         await message.channel.send(f'Hello, {message.author.display_name}!')
         return
 
-    if message.content.lower() == 'bye':
+    if message.content.lower() == '!bye':
         await message.channel.send(f'See you later, {message.author.display_name}!')
         return
 
@@ -39,7 +54,7 @@ async def on_message(message):
 
 #Slash Commands
 @tree.command(name="notification", description="Post a message to the notifications channel", guild=guild)
-async def post(interaction: discord.Interaction, message: str):
+async def notification(interaction: discord.Interaction, message: str):
     notifications = discord.utils.get(interaction.guild.text_channels, name='notifications')
     if notifications:
         await notifications.send(message)
@@ -47,5 +62,26 @@ async def post(interaction: discord.Interaction, message: str):
     else:
         await interaction.response.send_message('Could not find a channel named "notifications".', ephemeral=True)
 
+@tree.command(name="roll", description="Roll a random number from 1 to max", guild=guild)
+async def roll(interaction: discord.Interaction, max: int):
+    result = random.randint(1, max)
+    await interaction.response.send_message(f'🎲 {interaction.user.display_name} rolled: {result} out of {max}')
 
-client.run(TOKEN)
+@tree.command(name="age", description="Shows when you joined the server", guild=guild)
+async def age(interaction: discord.Interaction, show: bool = True):
+    if interaction.user.joined_at:
+        await interaction.response.send_message(f'{interaction.user.display_name} joined at {discord.utils.format_dt(interaction.user.joined_at)}.', ephemeral=show)
+    else:
+        await interaction.response.send_message(f'{interaction.user.display_name}: Unable to retrieve joined date.', ephemeral=show)
+
+@tree.command(name="join", description="Bot joins the General voice channel", guild=guild)
+async def join(interaction: discord.Interaction, channel: str):
+    voice_channel = discord.utils.get(interaction.guild.voice_channels, name=channel)
+    if voice_channel:
+        await voice_channel.connect()
+        await interaction.response.send_message(f'Joined {voice_channel.name}', ephemeral=True)
+    else:
+        await interaction.response.send_message(f'Could not find voice channel "{channel}".', ephemeral=True)
+
+
+client.run(DISCORD_TOKEN)
