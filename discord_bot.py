@@ -18,8 +18,8 @@ intents = discord.Intents.all()
 #intents.message_content = True
 client = discord.Client(intents=intents)
 
-tree = app_commands.CommandTree(client)
-guild = discord.Object(id=int(GUILD_ID))
+tree = app_commands.CommandTree(client) 
+guild = discord.Object(id=int(GUILD_ID)) #locked to one server atm for quick updates of /
 
 
 #TODO: class MyClient(discord.Client):
@@ -32,13 +32,15 @@ async def on_ready():
     print(f'Bot successfully logged in as {client.user}')
 
 @client.event
-async def on_member_join(member):
+async def on_member_join(member: discord.Member):
+    """Welcome message when new user joins the server"""
     welcome_channel = discord.utils.get(member.guild.text_channels, name='welcome')
     if welcome_channel:
         await welcome_channel.send(f'Welcome to the server, {member.mention}!')
 
 @client.event
-async def on_message(message):
+async def on_message(message: discord.Message):
+    """Bot responds to certain messages"""
     if message.author == client.user:
         return
 
@@ -50,6 +52,20 @@ async def on_message(message):
         await message.channel.send(f'See you later, {message.author.display_name}!')
         return
 
+#some logging for editted/deleted messages
+@client.event
+async def on_message_edit(before: discord.Message, after: discord.Message):
+    log_channel = discord.utils.get(before.guild.text_channels, name='logging')
+    if log_channel:
+        await log_channel.send(f'{before.author.mention} editted. Before: {before.content} - to - {after.content}')
+    return
+
+@client.event 
+async def on_message_delete(message: discord.Message):
+    log_channel = discord.utils.get(message.guild.text_channels, name='logging')
+    if log_channel:
+        await log_channel.send(f'{message.author.mention} deleted: {message.content} from {message.channel.mention}')
+    return
 
 
 #Slash Commands
@@ -82,6 +98,11 @@ async def join(interaction: discord.Interaction, channel: str):
         await interaction.response.send_message(f'Joined {voice_channel.name}', ephemeral=True)
     else:
         await interaction.response.send_message(f'Could not find voice channel "{channel}".', ephemeral=True)
+
+#display rank
+@tree.command(name="rank", description="Display rank", guild=guild)
+async def rank(interaction: discord.Interaction, username: str):
+    return
 
 
 client.run(DISCORD_TOKEN)
